@@ -72,6 +72,17 @@ Lembre-se de ajustar as credenciais do banco de dados no arquivo:
    git clone https://github.com/seu-usuario/literalura.git
    cd literalura
    ```
+
+2. **Compile o projeto com o Maven**
+   
+   ```bash
+   mvn clean install
+
+3. **Rode o projeto:**
+
+   ```bash
+   mvn spring-boot:run
+
 ## 📖 Como Usar a Aplicação
 
 Após a inicialização, você terá as seguintes opções no menu:
