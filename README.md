@@ -68,6 +68,7 @@ Lembre-se de ajustar as credenciais do banco de dados no arquivo:
 
 1. **Clone o repositório** (se estiver em um, ou apenas navegue até a pasta do projeto):  
    ```bash
+   
    git clone https://github.com/seu-usuario/literalura.git
    cd literalura
 
