@@ -72,4 +72,25 @@ Lembre-se de ajustar as credenciais do banco de dados no arquivo:
    git clone https://github.com/seu-usuario/literalura.git
    cd literalura
    ```
+## 📖 Como Usar a Aplicação
 
+Após a inicialização, você terá as seguintes opções no menu:
+
+1. **Buscar livro por título**  
+   - Digite o título de um livro (ou parte dele).  
+   - A aplicação irá buscar na API Gutendex, exibir os resultados e salvá-los no banco de dados.
+
+2. **Listar livros registrados**  
+   - Exibe todos os livros que já foram salvos no seu banco de dados.
+
+3. **Listar autores registrados**  
+   - Exibe todos os autores que foram salvos no banco de dados.
+
+4. **Listar autores vivos em um determinado ano**  
+   - Digite um ano para ver quais autores no seu banco de dados estavam vivos nesse período.
+
+5. **Listar livros em um determinado idioma**  
+   - Digite um idioma (ex: `en` para inglês, `pt` para português) para filtrar os livros salvos.
+
+0. **Sair**  
+   - Encerra a aplicação.
