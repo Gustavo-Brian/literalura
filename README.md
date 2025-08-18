@@ -57,3 +57,17 @@ Execute os seguintes comandos SQL no seu terminal ou em um cliente de banco de d
       FOREIGN KEY (livro_id) REFERENCES livros(id) ON DELETE CASCADE,
       FOREIGN KEY (autor_id) REFERENCES autores(id) ON DELETE CASCADE
   );
+```
+⚠️ **Atenção:**  
+Lembre-se de ajustar as credenciais do banco de dados no arquivo:  
+`src/main/resources/application.properties` para as suas informações de usuário e senha do PostgreSQL.
+
+---
+
+## ▶️ Como Executar o Projeto
+
+1. **Clone o repositório** (se estiver em um, ou apenas navegue até a pasta do projeto):  
+   ```bash
+   git clone https://github.com/seu-usuario/literalura.git
+   cd literalura
+
