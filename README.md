@@ -66,9 +66,10 @@ Lembre-se de ajustar as credenciais do banco de dados no arquivo:
 
 ## ▶️ Como Executar o Projeto
 
-1. **Clone o repositório** (se estiver em um, ou apenas navegue até a pasta do projeto):  
+1. **Clone o repositório** (se estiver em um, ou apenas navegue até a pasta do projeto):
+
    ```bash
-   
    git clone https://github.com/seu-usuario/literalura.git
    cd literalura
+   ```
 
