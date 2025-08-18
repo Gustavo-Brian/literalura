@@ -1,0 +1,59 @@
+# Literalura - Catálogo de Livros e Autores
+
+Este projeto é uma aplicação de linha de comando em **Spring Boot** para catalogar livros e autores, consumindo a API pública **Gutendex** e salvando os dados em um banco de dados **PostgreSQL**.
+
+---
+
+## 🚀 Tecnologias Utilizadas
+- Java 17
+- Spring Boot
+- Spring Data JPA
+- PostgreSQL
+- Jackson (com.fasterxml.jackson.core)
+
+---
+
+## 📋 Pré-requisitos
+Antes de executar a aplicação, certifique-se de ter o seguinte instalado e configurado em sua máquina:
+
+- Java Development Kit (JDK) 17 ou superior
+- Maven (gerenciador de dependências do projeto)
+- PostgreSQL (servidor de banco de dados)
+
+---
+
+## 🗄️ Configuração do Banco de Dados
+Para que a aplicação funcione corretamente, você precisa criar o banco de dados e as tabelas correspondentes.  
+Execute os seguintes comandos SQL no seu terminal ou em um cliente de banco de dados (como `psql`):
+
+  ```sql
+  -- Criar o banco de dados
+  CREATE DATABASE gutendex_db;
+  
+  -- Conectar ao banco de dados gutendex_db
+  \c gutendex_db;
+  
+  -- Tabela para os autores
+  CREATE TABLE autores (
+      id SERIAL PRIMARY KEY,
+      nome VARCHAR(255) NOT NULL,
+      ano_nascimento INT,
+      ano_morte INT
+  );
+  
+  -- Tabela para os livros
+  CREATE TABLE livros (
+      id SERIAL PRIMARY KEY,
+      titulo VARCHAR(255) NOT NULL,
+      idioma VARCHAR(10),
+      contagem_download INT
+  );
+  
+  -- Tabela de relacionamento entre livros e autores (N:M)
+  CREATE TABLE livro_autores (
+      livro_id INT NOT NULL,
+      autor_id INT NOT NULL,
+      PRIMARY KEY (livro_id, autor_id),
+      FOREIGN KEY (livro_id) REFERENCES livros(id) ON DELETE CASCADE,
+      FOREIGN KEY (autor_id) REFERENCES autores(id) ON DELETE CASCADE
+  );
