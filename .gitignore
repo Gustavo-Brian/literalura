@@ -31,3 +31,10 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local configuration and diagnostics
+.env
+.env.*
+!.env.example
+*.log
+application-local.properties

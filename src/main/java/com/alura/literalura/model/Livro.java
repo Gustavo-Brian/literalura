@@ -1,66 +1,48 @@
 package com.alura.literalura.model;
 
-import jakarta.persistence.*;
-import java.util.List;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.Table;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "livros")
 public class Livro {
-
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private Long gutendexId;
     private String titulo;
     private String idioma;
     private Integer contagemDownload;
 
-    @ManyToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
-    @JoinTable(
-            name = "livro_autores",
+    @ManyToMany
+    @JoinTable(name = "livro_autores",
             joinColumns = @JoinColumn(name = "livro_id"),
-            inverseJoinColumns = @JoinColumn(name = "autor_id")
-    )
-    private List<Autor> autores;
+            inverseJoinColumns = @JoinColumn(name = "autor_id"))
+    private Set<Autor> autores = new HashSet<>();
 
-    public Livro() {}
-
-    public Long getId() {
-        return id;
+    public void adicionarAutor(Autor autor) {
+        autores.add(autor);
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public Long getGutendexId() {
+        return gutendexId;
     }
 
     public String getTitulo() {
         return titulo;
     }
 
-    public void setTitulo(String titulo) {
-        this.titulo = titulo;
-    }
-
     public String getIdioma() {
         return idioma;
     }
 
-    public void setIdioma(String idioma) {
-        this.idioma = idioma;
-    }
-
     public Integer getContagemDownload() {
         return contagemDownload;
-    }
-
-    public void setContagemDownload(Integer contagemDownload) {
-        this.contagemDownload = contagemDownload;
-    }
-
-    public List<Autor> getAutores() {
-        return autores;
-    }
-
-    public void setAutores(List<Autor> autores) {
-        this.autores = autores;
     }
 }
