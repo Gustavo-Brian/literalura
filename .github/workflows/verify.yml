@@ -1,0 +1,64 @@
+name: Verify
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+        env:
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_DB: literalura_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d literalura_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          overwrite-settings: false
+      - name: Create an isolated test role
+        env:
+          PGPASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "TEST_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+          psql -h 127.0.0.1 -U postgres -d literalura_test -v ON_ERROR_STOP=1 <<SQL
+          CREATE ROLE literalura_test LOGIN PASSWORD '$password';
+          GRANT CREATE ON DATABASE literalura_test TO literalura_test;
+          SQL
+      - name: Build, test and check bytecode
+        run: |
+          ./mvnw -B -ntp -DfailIfNoTests=true clean verify dependency:analyze-duplicate \
+            com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:check -Dspotbugs.threshold=High
+      - name: Require executed unit and integration tests
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as xml
+          for suite in ("surefire", "failsafe"):
+              files = Path(f"target/{suite}-reports").glob("TEST-*.xml")
+              tests = [case for file in files for case in xml.parse(file).iter("testcase")]
+              if not tests or any(len(case.findall("skipped")) for case in tests):
+                  raise SystemExit(f"Missing or skipped tests in {suite}")
+              print(f"{suite}: {len(tests)} tests")
+          PY
