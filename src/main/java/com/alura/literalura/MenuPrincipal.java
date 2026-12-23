@@ -1,120 +1,138 @@
 package com.alura.literalura;
 
+import com.alura.literalura.client.FalhaGutendex;
 import com.alura.literalura.client.GutendexCliente;
 import com.alura.literalura.dto.LivroDTO;
 import com.alura.literalura.model.Autor;
 import com.alura.literalura.model.Livro;
 import com.alura.literalura.service.AutorService;
 import com.alura.literalura.service.LivroService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.CommandLineRunner;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.TransactionException;
 
+import java.io.PrintStream;
 import java.util.List;
+import java.util.Locale;
 import java.util.Scanner;
 import java.util.stream.Collectors;
 
 @Component
-public class MenuPrincipal implements CommandLineRunner {
+public class MenuPrincipal {
+    private static final String MENU = """
 
-    @Autowired
-    private LivroService livroService;
+            Literalura
+            1. Buscar no Gutendex e escolher um livro para salvar
+            2. Listar livros registrados
+            3. Listar autores registrados
+            4. Listar autores vivos em um ano
+            5. Listar livros por idioma
+            0. Sair
+            Escolha uma opção:\s""";
 
-    @Autowired
-    private AutorService autorService;
+    private final LivroService livros;
+    private final AutorService autores;
+    private final GutendexCliente cliente;
 
-    @Autowired
-    private GutendexCliente gutendexCliente;
+    public MenuPrincipal(LivroService livros, AutorService autores, GutendexCliente cliente) {
+        this.livros = livros;
+        this.autores = autores;
+        this.cliente = cliente;
+    }
 
-    @Override
-    public void run(String... args) throws Exception {
-        Scanner scanner = new Scanner(System.in);
-        int opcao = -1;
-
-        while (opcao != 0) {
-            System.out.println("\n--- MENU ---");
-            System.out.println("1. Buscar livro por título (da API e salvar no banco)");
-            System.out.println("2. Listar livros registrados");
-            System.out.println("3. Listar autores registrados");
-            System.out.println("4. Listar autores vivos em um determinado ano");
-            System.out.println("5. Listar livros em um determinado idioma");
-            System.out.println("0. Sair");
-            System.out.print("Escolha uma opção: ");
-
-            try {
-                opcao = scanner.nextInt();
-                scanner.nextLine();
-            } catch (java.util.InputMismatchException e) {
-                System.out.println("Entrada inválida. Por favor, digite um número.");
-                scanner.nextLine();
-                continue;
+    public void executar(Scanner entrada, PrintStream saida, PrintStream erros) {
+        while (true) {
+            saida.print(MENU);
+            if (!entrada.hasNextLine()) {
+                return;
             }
-
-            switch (opcao) {
-                case 1:
-                    System.out.print("Digite o título do livro: ");
-                    String titulo = scanner.nextLine();
-                    List<LivroDTO> livrosEncontrados = gutendexCliente.buscarLivrosPorTitulo(titulo);
-                    if (!livrosEncontrados.isEmpty()) {
-                        livrosEncontrados.forEach(dto -> {
-                            Livro livro = new Livro();
-                            livro.setTitulo(dto.getTitulo());
-                            if (!dto.getIdiomas().isEmpty()) {
-                                livro.setIdioma(dto.getIdiomas().get(0));
-                            }
-                            livro.setContagemDownload(dto.getContagemDownload());
-
-                            List<Autor> autores = dto.getAutores().stream()
-                                    .map(autorDTO -> {
-                                        Autor autor = new Autor();
-                                        autor.setNome(autorDTO.getNome());
-                                        autor.setAnoNascimento(autorDTO.getAnoNascimento());
-                                        autor.setAnoMorte(autorDTO.getAnoMorte());
-                                        return autor;
-                                    })
-                                    .collect(Collectors.toList());
-
-                            livro.setAutores(autores);
-                            livroService.salvarLivro(livro);
-                        });
-                        System.out.println("Livros salvos com sucesso!");
-                    } else {
-                        System.out.println("Nenhum livro encontrado.");
+            try {
+                switch (entrada.nextLine().strip()) {
+                    case "0" -> { return; }
+                    case "1" -> buscar(entrada, saida);
+                    case "2" -> mostrarLivros(livros.listarTodosLivros(), saida);
+                    case "3" -> mostrarAutores(autores.listarTodosAutores(), saida);
+                    case "4" -> {
+                        saida.print("Ano (-9999 a 9999): ");
+                        String ano = ler(entrada);
+                        if (ano.matches("-?[0-9]{1,4}")) {
+                            mostrarAutores(autores.listarAutoresVivosEmAno(Integer.parseInt(ano)), saida);
+                        } else {
+                            saida.println("Ano inválido.");
+                        }
                     }
-                    break;
-                case 2:
-                    System.out.println("\n--- Livros Registrados ---");
-                    livroService.listarTodosLivros().forEach(livro -> System.out.println("Título: " + livro.getTitulo()));
-                    break;
-                case 3:
-                    System.out.println("\n--- Autores Registrados ---");
-                    autorService.listarTodosAutores().forEach(autor -> System.out.println("Nome: " + autor.getNome()));
-                    break;
-                case 4:
-                    System.out.print("Digite o ano: ");
-                    try {
-                        int ano = scanner.nextInt();
-                        scanner.nextLine();
-                        System.out.println("\n--- Autores Vivos em " + ano + " ---");
-                        autorService.listarAutoresVivosEmAno(ano).forEach(autor -> System.out.println("Nome: " + autor.getNome()));
-                    } catch (java.util.InputMismatchException e) {
-                        System.out.println("Entrada inválida. Por favor, digite um ano válido.");
-                        scanner.nextLine();
+                    case "5" -> {
+                        saida.print("Idioma (ex. pt): ");
+                        String idioma = ler(entrada);
+                        if (idioma.matches("[a-zA-Z]{2,3}")) {
+                            mostrarLivros(livros.listarLivrosPorIdioma(idioma.toLowerCase(Locale.ROOT)), saida);
+                        } else {
+                            saida.println("Idioma inválido.");
+                        }
                     }
-                    break;
-                case 5:
-                    System.out.print("Digite o idioma: ");
-                    String idioma = scanner.nextLine();
-                    System.out.println("\n--- Livros em " + idioma + " ---");
-                    livroService.listarLivrosPorIdioma(idioma).forEach(livro -> System.out.println("Título: " + livro.getTitulo()));
-                    break;
-                case 0:
-                    System.out.println("Saindo...");
-                    break;
-                default:
-                    System.out.println("Opção inválida.");
+                    default -> saida.println("Opção inválida.");
+                }
+            } catch (FalhaGutendex e) {
+                erros.println(e.getMessage());
+            } catch (DataAccessException | TransactionException e) {
+                erros.println("Falha no banco. Verifique o PostgreSQL e consulte o catálogo antes de repetir.");
             }
         }
-        scanner.close();
+    }
+
+    private void buscar(Scanner entrada, PrintStream saida) {
+        saida.print("Título ou autor (até 200 caracteres): ");
+        String termo = ler(entrada);
+        if (termo.isBlank() || termo.length() > 200 || termo.matches("(?s).*[\\p{Cc}\\p{Cf}].*")) {
+            saida.println("Busca inválida.");
+            return;
+        }
+        List<LivroDTO> resultados = cliente.buscar(termo);
+        if (resultados.isEmpty()) {
+            saida.println("Nenhum livro encontrado.");
+            return;
+        }
+        for (int i = 0; i < resultados.size(); i++) {
+            LivroDTO livro = resultados.get(i);
+            String nomes = livro.autores().stream().map(a -> a.nome()).distinct().collect(Collectors.joining(", "));
+            saida.printf("%d. #%d %s — %s [%s]%n", i + 1, livro.id(), livro.titulo(), nomes,
+                    String.join(", ", livro.idiomas()));
+        }
+        saida.print("Número para salvar no catálogo local (0 cancela): ");
+        String escolha = ler(entrada);
+        if (escolha.equals("0") || escolha.isEmpty()) {
+            return;
+        }
+        if (!escolha.matches("[1-9][0-9]?") || Integer.parseInt(escolha) > resultados.size()) {
+            saida.println("Seleção inválida. Nada foi salvo.");
+            return;
+        }
+        LivroDTO livro = resultados.get(Integer.parseInt(escolha) - 1);
+        saida.println(livros.importar(livro) ? "Livro salvo." : "Livro já registrado.");
+    }
+
+    private static String ler(Scanner entrada) {
+        return entrada.hasNextLine() ? entrada.nextLine().strip() : "";
+    }
+
+    private static void mostrarLivros(List<Livro> lista, PrintStream saida) {
+        if (lista.isEmpty()) {
+            saida.println("Nenhum livro registrado para esta consulta.");
+        }
+        for (Livro livro : lista) {
+            saida.printf("#%d %s [%s] — %d downloads%n", livro.getGutendexId(), livro.getTitulo(),
+                    livro.getIdioma() == null ? "?" : livro.getIdioma(), livro.getContagemDownload());
+        }
+    }
+
+    private static void mostrarAutores(List<Autor> lista, PrintStream saida) {
+        if (lista.isEmpty()) {
+            saida.println("Nenhum autor registrado para esta consulta.");
+        }
+        for (Autor autor : lista) {
+            saida.printf("%s (%s – %s)%n", autor.getNome(),
+                    autor.getAnoNascimento() == null ? "?" : autor.getAnoNascimento(),
+                    autor.getAnoMorte() == null ? "?" : autor.getAnoMorte());
+        }
     }
 }

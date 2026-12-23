@@ -1,53 +1,33 @@
 package com.alura.literalura.dto;
 
-import com.fasterxml.jackson.annotation.JsonAlias;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
+import java.util.Locale;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-public class LivroDTO {
-    @JsonAlias("title")
-    private String titulo;
-
-    @JsonAlias("authors")
-    private List<AutorDTO> autores;
-
-    @JsonAlias("languages")
-    private List<String> idiomas;
-
-    @JsonAlias("download_count")
-    private Integer contagemDownload;
-
-    public String getTitulo() {
-        return titulo;
+public record LivroDTO(long id,
+                       @JsonProperty("title") String titulo,
+                       @JsonProperty("authors") List<AutorDTO> autores,
+                       @JsonProperty("languages") List<String> idiomas,
+                       @JsonProperty(value = "download_count", required = true) int downloads) {
+    public LivroDTO {
+        titulo = texto(titulo, 2000);
+        if (id <= 0 || downloads < 0 || autores == null || autores.size() > 100
+                || idiomas == null || idiomas.stream().anyMatch(i -> i == null || !i.matches("[a-zA-Z]{2,3}"))) {
+            throw new IllegalArgumentException("Dados do livro inválidos");
+        }
+        autores = List.copyOf(autores);
+        idiomas = idiomas.stream().map(i -> i.toLowerCase(Locale.ROOT)).toList();
     }
 
-    public void setTitulo(String titulo) {
-        this.titulo = titulo;
-    }
-
-    public List<AutorDTO> getAutores() {
-        return autores;
-    }
-
-    public void setAutores(List<AutorDTO> autores) {
-        this.autores = autores;
-    }
-
-    public List<String> getIdiomas() {
-        return idiomas;
-    }
-
-    public void setIdiomas(List<String> idiomas) {
-        this.idiomas = idiomas;
-    }
-
-    public Integer getContagemDownload() {
-        return contagemDownload;
-    }
-
-    public void setContagemDownload(Integer contagemDownload) {
-        this.contagemDownload = contagemDownload;
+    static String texto(String valor, int limite) {
+        if (valor == null || valor.isBlank() || valor.length() > limite) {
+            throw new IllegalArgumentException("Texto inválido");
+        }
+        String linha = valor.replaceAll("[\\r\\n\\t]+", " ").strip();
+        if (linha.matches("(?s).*[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}].*")) {
+            throw new IllegalArgumentException("Caractere de controle");
+        }
+        return linha;
     }
 }
